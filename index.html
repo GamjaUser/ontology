@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>온톨로지 기반 치료재료 보험수가 코드 매칭 슬라이드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #e9f2ec;
+      color: #1b4332;
+    }
+    .slide-frame {
+      width: 100%;
+      max-width: 1280px;
+      min-height: 720px;
+      background: #f4f8f5;
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(27, 67, 50, 0.1);
+      padding: 32px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #d8f3dc;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #95d5b2;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #edf6f0;
+    }
+  </style>
+<style>.slide-frame.hidden{display:none!important}</style><style>#slide2 .lg\:col-span-7{align-self:start;min-width:0;height:auto;justify-content:flex-start}#slide2 .lg\:col-span-7 .custom-scroll{max-height:clamp(150px,31vh,264px);overflow:auto;overscroll-behavior:contain}.slide-frame.hidden{display:none!important}</style></head>
+<body class="p-3 sm:p-6 flex flex-col items-center">
+
+  <!-- 상단 슬라이드 전환 및 안내 바 -->
+  <div class="w-full max-w-[1280px] mb-4 flex flex-wrap items-center justify-between gap-3 bg-white/90 px-4 py-2.5 rounded-2xl border border-[#cce8d6] shadow-sm">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#1b4332] text-white text-xs font-bold">
+        <i class="fa-solid fa-layer-group"></i>
+      </span>
+      <span class="text-sm font-bold text-[#1b4332]">치료재료 온톨로지 · 보험수가 코드 매칭 데모 UI</span>
+      <span id="statusToast" class="ml-2 text-xs font-medium text-[#2d6a4f] bg-[#d8f3dc] px-2.5 py-0.5 rounded-full">준비 완료</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" id="btnSlide1" onclick="switchSlide(1)"
+        class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-[#1b4332] text-white shadow-sm cursor-pointer">
+        1장 · 데이터 업로드 및 Preprocessing
+      </button>
+      <button type="button" id="btnSlide2" onclick="switchSlide(2)"
+        class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-[#e6f3ea] text-[#1b4332] hover:bg-[#d8f3dc] cursor-pointer">
+        2장 · 개별/일괄 코드 매칭 및 성능평가
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 첫 번째 장: CSV/엑셀 업로드 및 Preprocessing ==================== -->
+  <section id="slide1" class="slide-frame">
+    <div>
+      <!-- 헤더 -->
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <div>
+          <p class="text-xs sm:text-sm font-bold text-[#2d6a4f] tracking-wide mb-1">
+            STEP 01–02 · RAW DATA INGESTION &amp; PREPROCESSING
+          </p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1b4332] leading-tight">
+            병원 치료재료 마스터 업로드 및 데이터 전처리
+          </h1>
+        </div>
+        <div class="w-16 h-1.5 bg-[#2d6a4f] rounded-full"></div>
+      </div>
+
+      <!-- 컨트롤 바: 파일 업로드 & Preprocessing 버튼 -->
+      <div class="bg-white rounded-2xl p-4 mb-5 border border-[#d8f3dc] shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <label for="csvFileInput"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white text-sm font-bold cursor-pointer transition shadow-sm">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>엑셀(CSV) 데이터 업로드</span>
+          </label>
+          <input id="csvFileInput" type="file" accept=".csv,.xlsx" class="hidden" onchange="handleFileUpload(event)">
+
+          <button type="button" onclick="loadSampleMasterData()"
+            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#e9f5ee] hover:bg-[#d8f3dc] text-[#1b4332] text-xs sm:text-sm font-bold border border-[#b7e4c7] transition cursor-pointer">
+            <i class="fa-solid fa-database"></i>
+            <span>CSV 양식 다운로드</span>
+          </button>
+
+          <span id="uploadedFileName" class="text-xs sm:text-sm font-medium text-[#40916c] bg-[#f4f8f5] px-3 py-1.5 rounded-lg border border-[#dceee2]">
+            선택된 파일: 파일을 선택하세요
+          </span>
+        </div>
+
+        <button type="button" id="btnPreprocess" onclick="runPreprocessing()"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1b4332] hover:bg-[#081c15] text-white text-sm font-extrabold transition shadow cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Preprocessing</span>
+        </button>
+      </div>
+
+      <!-- 요약 메트릭 카드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <div class="bg-white rounded-xl p-3.5 border border-[#d8f3dc]">
+          <p class="text-xs font-bold text-[#40916c]">총 적재 품목 수</p>
+          <p id="statTotalRows" class="text-xl sm:text-2xl font-extrabold text-[#1b4332] mt-0.5">0 건</p>
+        </div>
+        <div class="bg-white rounded-xl p-3.5 border border-[#d8f3dc]">
+          <p class="text-xs font-bold text-[#40916c]">대상 분류군</p>
+          <p id="statCategories" class="text-xl sm:text-2xl font-extrabold text-[#1b4332] mt-0.5">0개</p>
+        </div>
+        <div class="bg-white rounded-xl p-3.5 border border-[#d8f3dc]">
+          <p class="text-xs font-bold text-[#40916c]">전처리 상태</p>
+          <p id="statPrepStatus" class="text-base sm:text-lg font-extrabold text-[#2d6a4f] mt-1">Raw (정제 대기)</p>
+        </div>
+        <div class="bg-white rounded-xl p-3.5 border border-[#d8f3dc]">
+          <p class="text-xs font-bold text-[#40916c]">정제 완료 항목</p>
+          <p id="statCleanedCount" class="text-xl sm:text-2xl font-extrabold text-[#1b4332] mt-0.5">0 / 0</p>
+        </div>
+      </div>
+
+      <!-- 데이터 조회 테이블 영역 -->
+      <div class="bg-white rounded-2xl border border-[#d8f3dc] shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-[#e9f5ee] border-b border-[#d8f3dc] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-table text-[#2d6a4f]"></i>
+            <span id="tableCaption" class="text-sm font-bold text-[#1b4332]">업로드 데이터 조회 (Raw 원본 미리보기)</span>
+          </div>
+          <span id="prepBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+            원본 텍스트 상태 · Preprocessing 클릭 시 정제
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[300px] custom-scroll">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 bg-[#1b4332] text-white z-10">
+              <tr>
+                <th class="py-2.5 px-3 font-bold">순번</th>
+                <th class="py-2.5 px-3 font-bold">병원 품목코드</th>
+                <th class="py-2.5 px-3 font-bold">분류군</th>
+                <th class="py-2.5 px-3 font-bold">품목명 (원본 / 정제 후)</th>
+                <th class="py-2.5 px-3 font-bold">제조사 · 수입처</th>
+                <th class="py-2.5 px-3 font-bold text-right">상한가(원)</th>
+                <th class="py-2.5 px-3 font-bold text-center">정제 상태</th>
+              </tr>
+            </thead>
+            <tbody id="rawTableBody" class="divide-y divide-[#ebf5ee]">
+              <!-- JS로 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 네비게이션 푸터 -->
+    <div class="mt-5 pt-3 border-t border-[#d8f3dc] flex items-center justify-between text-xs text-[#2d6a4f] font-medium">
+      <span>* CSV 업로드 시 [병원품목코드, 분류군, 품목명, 제조사, 수입처, 상한가] 컬럼을 자동 인식합니다.</span>
+      <button type="button" onclick="switchSlide(2)"
+        class="inline-flex items-center gap-1.5 font-bold text-[#1b4332] hover:text-[#2d6a4f] cursor-pointer">
+        <span>다음 장: 코드 매칭 및 성능평가</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 두 번째 장: 개별 매칭 & 300개 일괄 매칭 + 통계 ==================== -->
+  <section id="slide2" class="slide-frame hidden">
+    <div>
+      <!-- 헤더 -->
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <div>
+          <p class="text-xs sm:text-sm font-bold text-[#2d6a4f] tracking-wide mb-1">
+            STEP 05–06 · MANUAL MATCHING &amp; BATCH EVALUATION (300 ITEMS)
+          </p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1b4332] leading-tight">
+            개별 품목 코드 매칭 및 전체 보험수가 매칭 결과
+          </h1>
+        </div>
+        <div class="w-16 h-1.5 bg-[#2d6a4f] rounded-full"></div>
+      </div>
+
+      <!-- 좌/우 2단 메인 레이아웃 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- 왼쪽(5열): Manual 입력 필드 + [실행] + 개별 항목 매칭 코드 결과 -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-[#d8f3dc] shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-[#d8f3dc] text-[#1b4332] flex items-center justify-center text-sm">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </span>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-[#1b4332]">개별 항목 수동 매칭 (Manual)</h2>
+                  <p class="text-[11px] text-[#40916c]">품목 정보를 입력하고 [실행]을 누르면 매칭 코드를 도출합니다.</p>
+                </div>
+              </div>
+              <button type="button" onclick="fillSampleManualInput()"
+                class="text-[11px] font-bold text-[#2d6a4f] underline hover:text-[#1b4332] cursor-pointer">
+                첫 번째 품목 불러오기
+              </button>
+            </div>
+
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <div>
+                <label for="mItemName" class="block text-xs font-bold text-[#1b4332] mb-1">품목명</label>
+                <input id="mItemName" type="text" value=""
+                  placeholder="예: 약물방출관상동맥스텐트"
+                  class="w-full px-3 py-2 rounded-xl border border-[#b7e4c7] bg-[#f9fcfa] focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]">
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="mHospitalCode" class="block text-xs font-bold text-[#1b4332] mb-1">병원 품목코드</label>
+                  <input id="mHospitalCode" type="text" value=""
+                    placeholder="예: HOSP-CRD-0104"
+                    class="w-full px-3 py-2 rounded-xl border border-[#b7e4c7] bg-[#f9fcfa] focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]">
+                </div>
+                <div>
+                  <label for="mPrice" class="block text-xs font-bold text-[#1b4332] mb-1">상한가 (원)</label>
+                  <input id="mPrice" type="number" value=""
+                    placeholder="예: 1480000"
+                    class="w-full px-3 py-2 rounded-xl border border-[#b7e4c7] bg-[#f9fcfa] focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="mMaker" class="block text-xs font-bold text-[#1b4332] mb-1">제조사</label>
+                  <input id="mMaker" type="text" value=""
+                    placeholder="예: Medtronic Inc."
+                    class="w-full px-3 py-2 rounded-xl border border-[#b7e4c7] bg-[#f9fcfa] focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]">
+                </div>
+                <div>
+                  <label for="mImporter" class="block text-xs font-bold text-[#1b4332] mb-1">수입처</label>
+                  <input id="mImporter" type="text" value=""
+                    placeholder="예: 메드트로닉코리아(유)"
+                    class="w-full px-3 py-2 rounded-xl border border-[#b7e4c7] bg-[#f9fcfa] focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]">
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-3"><label>규격<input id="mSpec" class="w-full border rounded-lg p-2"></label><label>재질<input id="mMaterial" class="w-full border rounded-lg p-2"></label></div><div class="grid grid-cols-2 gap-2 mt-2"><label>단위<input id="mUnit" class="w-full border rounded-lg p-2"></label><label>HIRA 분류코드 (선택)<input id="mCategory" class="w-full border rounded-lg p-2"></label></div><button type="button" id="btnManualRun" onclick="runManualMatching()"
+              class="mt-3.5 w-full py-2.5 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white text-sm font-extrabold transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-play"></i>
+              <span>실행 (개별 매칭 코드 도출)</span>
+            </button>
+          </div>
+
+          <!-- 개별 항목 매칭 코드 출력 박스 -->
+          <div id="manualResultBox" class="mt-4 rounded-xl bg-[#edf7f0] border border-[#b7e4c7] p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-[#1b4332]">
+                <i class="fa-solid fa-barcode mr-1 text-[#2d6a4f]"></i>개별 항목 매칭 코드 결과
+              </span>
+              <span id="manualScoreBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1b4332] text-white">—</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="manualMatchedCode" class="text-lg font-extrabold text-[#1b4332] tracking-tight">—</span>
+              <span id="manualMatchedName" class="text-xs font-medium text-[#2d6a4f] truncate">—</span>
+            </div>
+            <p id="manualMatchedSub" class="text-[11px] text-[#40916c] mt-1">—</p>
+            <details><summary style="cursor:pointer;font-size:12px">후보별 상세 근거</summary><div id="candidateEvidence" class="mt-3 space-y-2"></div></details>
+          </div>
+        </div>
+
+        <!-- 오른쪽(7열): 콤보박스 + [보험수가 매칭] + 300개 엑셀 결과 + 통계(Top@1, Top@3, MRR@3) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-[#d8f3dc] shadow-sm flex flex-col justify-between">
+          <div>
+            <!-- 상단 컨트롤: 콤보박스 & [보험수가 매칭] & 엑셀 다운로드 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-[#d8f3dc] text-[#1b4332] flex items-center justify-center text-sm">
+                  <i class="fa-solid fa-file-csv"></i>
+                </span>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-[#1b4332]">전체 품목 보험수가 매칭 (엑셀 뷰)</h2>
+                  <p class="text-[11px] text-[#40916c]">매칭 방식을 선택한 뒤 [보험수가 매칭] 버튼을 실행하세요.</p>
+                </div>
+              </div>
+
+              <button type="button" onclick="exportMatchingCsv()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#edf7f0] hover:bg-[#d8f3dc] text-[#1b4332] text-xs font-bold border border-[#b7e4c7] transition cursor-pointer">
+                <i class="fa-solid fa-download"></i>
+                <span>엑셀(CSV) 내보내기</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 mb-3 bg-[#f4f8f5] p-2.5 rounded-xl border border-[#dceee2]">
+              <label for="matchingModeSelect" class="text-xs font-bold text-[#1b4332]">매칭 방식:</label>
+              <select id="matchingModeSelect"
+                class="px-3 py-2 rounded-xl border border-[#95d5b2] bg-white text-xs sm:text-sm font-bold text-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#2d6a4f] cursor-pointer">
+                <option value="semantic">품명 기반 매칭</option>
+                <option value="attribute">속성 기반 매칭</option>
+                <option value="ontology" selected>온톨로지 기반 매칭</option>
+              </select>
+
+              <button type="button" id="btnBatchMatch" onclick="runBatchMatching()"
+                class="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1b4332] hover:bg-[#081c15] text-white text-xs sm:text-sm font-extrabold transition shadow-sm cursor-pointer">
+                <i class="fa-solid fa-arrows-rotate"></i>
+                <span>보험수가 매칭</span>
+              </button>
+            </div>
+
+            <!-- 300개 품목 매칭 엑셀 형태 테이블 -->
+            <div class="border border-[#d8f3dc] rounded-xl overflow-hidden">
+              <div class="bg-[#e9f5ee] px-3 py-1.5 border-b border-[#d8f3dc] flex items-center justify-between text-[11px] font-bold text-[#2d6a4f]">
+                <span id="batchTableTitle">매칭 결과 시트</span>
+                <span id="batchRowCountBadge">표시: 0행</span>
+              </div>
+              <div class="overflow-x-auto max-h-[225px] custom-scroll">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="sticky top-0 bg-[#1b4332] text-white z-10">
+                    <tr>
+                      <th class="py-2 px-2.5 font-bold">No.</th>
+                      <th class="py-2 px-2.5 font-bold">병원코드</th>
+                      <th class="py-2 px-2.5 font-bold">품목명</th>
+                      <th class="py-2 px-2.5 font-bold">정답 수가코드</th>
+                      <th class="py-2 px-2.5 font-bold">Top-1 예측</th>
+                      <th class="py-2 px-2.5 font-bold">Top 3 후보</th>
+                      <th class="py-2 px-2.5 font-bold text-center">적중</th>
+                    </tr>
+                  </thead>
+                  <tbody id="batchTableBody" class="divide-y divide-[#ebf5ee]">
+                    <!-- JS로 300개 행 렌더링 -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 아래 통계값 영역: Top@1, Top@3, MRR@3 -->
+          <div class="mt-4 pt-3 border-t border-[#d8f3dc]">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="rounded-xl bg-[#f4f8f5] border border-[#b7e4c7] px-4 py-2.5 flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-extrabold text-[#1b4332]">1. Top @1</span>
+                <span id="metricTop1" class="text-base sm:text-lg font-extrabold text-[#2d6a4f]">—</span>
+              </div>
+              <div class="rounded-xl bg-[#f4f8f5] border border-[#b7e4c7] px-4 py-2.5 flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-extrabold text-[#1b4332]">2. Top @3</span>
+                <span id="metricTop3" class="text-base sm:text-lg font-extrabold text-[#2d6a4f]">—</span>
+              </div>
+              <div class="rounded-xl bg-[#1b4332] text-white px-4 py-2.5 flex items-center justify-between shadow-sm">
+                <span class="text-xs sm:text-sm font-extrabold text-[#d8f3dc]">3. MRR@3</span>
+                <span id="metricMrr3" class="text-base sm:text-lg font-extrabold text-white">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 하단 네비게이션 푸터 -->
+    <div class="mt-5 pt-3 border-t border-[#d8f3dc] flex items-center justify-between text-xs text-[#2d6a4f] font-medium">
+      <button type="button" onclick="switchSlide(1)"
+        class="inline-flex items-center gap-1.5 font-bold text-[#1b4332] hover:text-[#2d6a4f] cursor-pointer">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>이전 장: 데이터 업로드 및 Preprocessing</span>
+      </button>
+      <span>* 업로드 데이터 기준 Top@1, Top@3, MRR@3 자동 산출</span>
+    </div>
+  </section>
+
+<script src="/app.js"></script></body></html>
+

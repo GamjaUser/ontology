@@ -1,0 +1,15 @@
+# Secrets, transient evaluation outputs and local files
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+results.tsv
+# Full RDF exceeds GitHub's per-file limit: use the included compact index
+/data/*.ttl
+/data/*.json
+/runtime/
+/fuseki-run/
+/병원 테스트 데이터*.xlsx

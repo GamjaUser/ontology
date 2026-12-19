@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: hira-final-recommendation
+    runtime: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    envVars:
+      - key: HIRA_SOURCE
+        value: local
+      - key: PYTHON_VERSION
+        value: 3.11.11

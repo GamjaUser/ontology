@@ -1,0 +1,13 @@
+PREFIX oe: <http://www.sejong.ac.kr/ontology/OC#>
+PREFIX raw: <https://example.org/hira/ontology#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX dc: <http://purl.org/dc/terms/>
+CONSTRUCT { ?s ?p ?o } WHERE {
+ VALUES ?p { oe:versionOf oe:hiraCode oe:listingName oe:rawSpecification oe:normalizedSpecification
+ oe:ceilingAmountKRW oe:derivedFromRecord oe:hasHIRACategory
+ oe:sourceSheet oe:sourceRowNumber raw:manufacturerRaw raw:materialRaw
+ skos:broader skos:notation skos:prefLabel skos:altLabel dc:source dc:title
+ <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>
+ <http://www.w3.org/1999/02/22-rdf-syntax-ns#value> }
+ ?s ?p ?o .
+}
